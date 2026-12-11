@@ -43,6 +43,19 @@ function campaignNameFrom(instruction: string): string {
   return cleaned.length > 42 ? `${cleaned.slice(0, 41).trimEnd()}…` : cleaned;
 }
 
+function productNameAnswerFrom(instruction: string): string | null {
+  const answer = instruction.match(
+    /(?:^|\n)[ \t]*What is the product or brand name\?[ \t]*(.*)/i
+  )?.[1]?.trim();
+  return answer || null;
+}
+
+function isQuestionnaireResponse(instruction: string): boolean {
+  return /(?:^|\n)\s*(?:What is the product or brand name|Who is the target audience|What is the main offer or campaign goal|Which platforms should we target)\?/im.test(
+    instruction
+  );
+}
+
 /**
  * Chooses where the ad should run.
  *
@@ -298,9 +311,14 @@ export async function POST(req: Request) {
           const shouldRename =
             campaign.product_name === "New product" ||
             campaign.product_name.endsWith("…");
-          const updatedName = shouldRename
-            ? campaignNameFrom(body.instruction!)
-            : campaign.product_name;
+          const productNameAnswer = productNameAnswerFrom(
+            [campaign.notes, body.instruction].filter(Boolean).join("\n")
+          );
+          const updatedName = productNameAnswer
+            ? campaignNameFrom(productNameAnswer)
+            : shouldRename && !isQuestionnaireResponse(body.instruction!)
+              ? campaignNameFrom(body.instruction!)
+              : campaign.product_name;
           campaign =
             (await updateCampaign(campaign.id, {
               name: updatedName,
@@ -436,6 +454,19 @@ export async function POST(req: Request) {
               vision?.suggested_style
             );
 
+            send({
+              type: "block",
+              messageId,
+              block: { kind: "creative", creative: updated, campaign },
+            });
+            rendered += 1;
+            pushStep(
+              "render",
+              "Render the ads",
+              `${rendered} image${rendered === 1 ? "" : "s"} ready; rendering reel`,
+              "running"
+            );
+
             // Organic-first: every ad also ships as an MP4 reel. Instagram and
             // TikTok get a 9:16 cut, YouTube gets a 16:9 Short. Video is
             // additive, so a failed encode still leaves the image usable.
@@ -452,16 +483,15 @@ export async function POST(req: Request) {
               );
               updated = reel.creative;
               reels += 1;
+              send({
+                type: "block",
+                messageId,
+                block: { kind: "creative", creative: updated, campaign },
+              });
             } catch {
               // Keep the rendered image usable if ffmpeg is unavailable.
             }
 
-            send({
-              type: "block",
-              messageId,
-              block: { kind: "creative", creative: updated, campaign },
-            });
-            rendered += 1;
           } catch (err) {
             // A render failure should not sink the whole batch: the copy is
             // still usable and can be rendered again from the canvas.

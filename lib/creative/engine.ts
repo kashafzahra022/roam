@@ -487,6 +487,7 @@ export async function generateCreatives(
       : asset
         ? `No visual analysis available for this ${asset.kind}; write for a generic product shot.`
         : "No media uploaded; write for a generic product shot.",
+    "Benefit-first reel copy: use the supplied product, audience, campaign notes, and visible evidence to explain a concrete customer benefit in the reveal or payoff and in at least one on-screen text line. Make the benefit clear without relying on the viewer to infer it. Never invent product features, results, or guarantees.",
     `Campaign Style Lock: "${styleLock}" (keep visual tone consistent across the batch).`,
     `Produce ${variantsPerPlatform} distinct variants for EACH of: ${platforms.join(", ")}.`,
     "Assign each variant a DIFFERENT copywriting framework from [PAS, AIDA, BAB, FAB, SLAY] and a distinct hook_formula from [pattern-break, pain-agitate, specific-outcome, curiosity-gap, myth-buster, before-after] so the batch tests genuinely different hypotheses.",
@@ -502,7 +503,7 @@ export async function generateCreatives(
     const result = await generateStrictJson<{ variants: CreativeDraft[] }>({
       system: [
         "You are Roam's performance creative director writing organic (non-paid) ads for Instagram, TikTok, and YouTube.",
-        "Writing rules: lead with specific visual proof from the product shot, speak in plain human language, focus on customer benefit over feature lists, and never invent specs, prices, or testimonials.",
+        "Writing rules: lead with specific visual proof from the product shot, speak in plain human language, make the customer benefit explicit in short on-screen copy, focus on outcomes over feature lists, and never invent specs, results, prices, or testimonials.",
         "Anti-slop rules: NEVER use hollow hype ('game-changer', 'elevate', 'unlock', 'revolutionize', 'seamless', 'leverage', 'AI-powered'), NEVER use em dashes or exclamation-mark spam, NEVER write '#fyp #viral #foryou', and NEVER disclose AI authorship.",
         "If a Brand Brain is supplied, every variant must sound like that account and must never use its banned words.",
         "Respond with ONLY valid JSON.",
